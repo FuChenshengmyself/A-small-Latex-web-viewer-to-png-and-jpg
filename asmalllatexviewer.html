@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>LaTeX Formula Viewer · Inline Image Export (Fixed)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; padding: 14px;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f1f5f9; color: #1e293b;
+    display: flex; flex-direction: column; font-size: 14px; }
+  header { flex: 0 0 auto; margin-bottom: 10px; }
+  header h1 { margin: 0 0 4px; font-size: 18px; }
+  header .hint { margin: 0; font-size: 12px; color: #64748b; line-height: 1.6; }
+  header code { background:#e2e8f0; border-radius:4px; padding:1px 5px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size:11.5px; }
+  .badge { display:inline-block; font-size:11px; padding:1px 6px; border-radius:10px;
+    background:#dcfce7; color:#166534; margin-left:6px; vertical-align:middle; }
+
+  .layout { flex:1 1 auto; min-height:0;
+    display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; gap: 10px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:10px;
+    display: flex; flex-direction: column; min-height:0; overflow:hidden; }
+  .card > h2 { flex:0 0 auto; margin:0; padding:8px 12px; font-size:12.5px;
+    font-weight:600; color:#475569; background:#f8fafc; border-bottom:1px solid #e2e8f0; }
+
+  #src { flex:1 1 auto; min-height:200px; border:0; outline:none; resize:none;
+    padding:12px; font-size:13px; line-height:1.65;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color:#0f172a; background:#fff; }
+
+  .toolbar { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center;
+    padding:8px 10px; background:#f8fafc; border-top:1px solid #e2e8f0; }
+  .toolbar > * { margin:2px 3px; }
+  button { font-size:12px; padding:6px 10px; border-radius:6px; cursor:pointer;
+    border:1px solid #cbd5e1; background:#fff; color:#334155; font-family:inherit; }
+  button:hover { background:#eff6ff; border-color:#93c5fd; }
+  button.primary { background:#2563eb; border-color:#2563eb; color:#fff; }
+  button.primary:hover { background:#1d4ed8; border-color:#1d4ed8; }
+
+  label.chk { font-size:12px; color:#475569; display:inline-flex; align-items:center;
+    cursor:pointer; -webkit-user-select:none; user-select:none; }
+  label.chk input { margin-right:4px; }
+
+  #preview { flex:1 1 auto; min-height:200px; padding:16px 18px; overflow:auto;
+    white-space:normal; word-break:break-word;
+    font-size:15px; line-height:1.9; color:#0f172a; }
+
+  .md-h2 { margin:0.8em 0 0.4em; font-size:1.2em; font-weight:700; color:#0f172a; }
+  .md-h3 { margin:0.7em 0 0.35em; font-size:1.08em; font-weight:700; color:#0f172a; }
+  .md-h4 { margin:0.6em 0 0.3em; font-size:1em; font-weight:600; color:#334155; }
+  .md-hr { border:0; border-top:1px solid #e2e8f0; margin:0.8em 0; }
+  .md-p  { margin:0.4em 0; }
+
+  .m-math {
+    font-family: "Cambria Math", "Latin Modern Math", "STIX Two Math",
+                 "STIXGeneral", "Times New Roman", "Times", serif;
+    font-size: 1.02em; white-space: nowrap;
+    word-break: normal; overflow-wrap: normal; line-height: 1.4;
+  }
+  .m-inline { display: inline; }
+
+  .formula-block { position: relative; margin: 1em 0; padding-top: 14px; }
+  .formula-block .m-display {
+    display: block; text-align: center;
+    overflow-x: auto; overflow-y: hidden;
+    padding: 0.3em 0; font-size: 1.1em;
+  }
+
+  .formula-actions {
+    position: absolute; top: 2px; right: 4px; z-index: 5;
+    opacity: 0.85;
+    -webkit-transition: opacity .15s; transition: opacity .15s;
+  }
+  .formula-block:hover .formula-actions { opacity: 1; }
+  @media (hover: none) { .formula-actions { opacity: 1; } }
+
+  .formula-save-btn {
+    font-size: 11px; padding: 3px 8px; margin-left: 4px;
+    border: 1px solid #94a3b8; background: #ffffff; color: #334155;
+    border-radius: 4px; cursor: pointer;
+    font-family: system-ui, sans-serif; font-weight: 500;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.10);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .formula-save-btn:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+  .formula-save-btn:active { background: #dbeafe; }
+
+  .formula-export-preview {
+    margin-top: 8px;
+    padding: 10px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+    text-align: center;
+  }
+  .formula-export-preview img {
+    max-width: 100%;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    display: block;
+    margin: 4px auto;
+    border-radius: 2px;
+  }
+  .formula-export-hint {
+    font-size: 11.5px; color: #64748b; line-height: 1.6; margin: 6px 0;
+  }
+  .formula-export-hint b { color: #0f172a; }
+  .formula-export-ok {
+    color: #166534; font-weight: 600;
+  }
+  .formula-export-controls {
+    margin-top: 6px;
+  }
+  .formula-export-dl {
+    display: inline-block;
+    padding: 4px 12px;
+    margin: 0 4px;
+    font-size: 11.5px;
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #ffffff !important;
+    border-radius: 4px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .formula-export-dl:hover { background: #1d4ed8; }
+  .formula-export-close {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .formula-export-error {
+    color: #b91c1c;
+    background: #fef2f2;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin: 8px 0;
+    border: 1px solid #fecaca;
+    line-height: 1.6;
+  }
+
+  .m-frac { display: inline-block; vertical-align: middle;
+    text-align: center; margin: 0 0.15em; white-space: nowrap; line-height: 1.2; }
+  .m-frac .m-num { display: block; padding: 0 0.3em 1px; white-space: nowrap; }
+  .m-frac .m-line { display: block; height: 1.5px; background-color: #000000;
+    font-size: 0; line-height: 0; padding: 0; margin: 0; }
+  .m-frac .m-den { display: block; padding: 1px 0.3em 0; white-space: nowrap; }
+
+  .m-sqrt { display: inline-block; vertical-align: middle; white-space: nowrap; }
+  .m-sqrt .m-sqrt-index { display: inline-block; font-size: 0.7em;
+    vertical-align: top; margin-right: -0.25em; position: relative; top: -0.2em; }
+  .m-sqrt .m-sqrt-sign { display: inline-block; vertical-align: bottom;
+    font-size: 1.3em; line-height: 1; margin-right: -0.1em; }
+  .m-sqrt .m-sqrt-wrap { display: inline-block; vertical-align: middle; }
+  .m-sqrt .m-sqrt-line { display: block; height: 1.5px; background-color: #000000;
+    font-size: 0; line-height: 0; padding: 0; margin: 0; }
+  .m-sqrt .m-sqrt-body { display: block; padding: 0 0.25em;
+    white-space: nowrap; line-height: 1.35; }
+
+  .m-supsub { display: inline-block; vertical-align: baseline; }
+  .m-sup { font-size: 0.72em; vertical-align: super; line-height: 0; }
+  .m-sub { font-size: 0.72em; vertical-align: sub; line-height: 0; }
+  .m-supsub-stack { display: inline-block; font-size: 0.72em; line-height: 1;
+    vertical-align: middle; margin-left: 0.05em; }
+  .m-supsub-stack > .m-sup-top { display: block; text-align: left; }
+  .m-supsub-stack > .m-sub-bottom { display: block; text-align: left; }
+
+  .m-fence-pair { display: inline-block; vertical-align: middle; white-space: nowrap; }
+  .m-fence-open, .m-fence-close { display: inline-block; vertical-align: middle;
+    font-size: 1.15em; line-height: 1;
+    -webkit-transform-origin: center center; transform-origin: center center; }
+  .m-fence-content { display: inline-block; vertical-align: middle; padding: 0 0.05em; }
+
+  .m-aligned { display: inline-table; vertical-align: middle; border-collapse: collapse; }
+  .m-aligned-row { display: table-row; }
+  .m-aligned-cell { display: table-cell; padding: 0.05em 0.15em;
+    text-align: left; white-space: nowrap; }
+  .m-matrix { display: inline-table; vertical-align: middle;
+    border-collapse: separate; border-spacing: 0.4em 0.3em; }
+  .m-matrix-row { display: table-row; }
+  .m-matrix-cell { display: table-cell; text-align: center; vertical-align: middle; }
+  .m-matrix-fence { display: inline-block; vertical-align: middle; white-space: nowrap; }
+  .m-matrix-fence > .m-fence-open,
+  .m-matrix-fence > .m-fence-close { font-size: 1.6em; vertical-align: middle; }
+
+  .m-boxed { display: inline-block; border: 1px solid #000;
+    padding: 0.15em 0.4em; vertical-align: middle; background: #fff; }
+  .m-overrightarrow { display: inline-block; position: relative;
+    margin-top: 0.65em; vertical-align: middle; }
+  .m-overrightarrow:before { content: "\2192"; position: absolute;
+    top: -0.75em; left: 0; right: 0; text-align: center;
+    font-size: 0.7em; line-height: 1; }
+  .m-overleftarrow:before { content: "\2190"; }
+  .m-overline { display: inline-block; border-top: 1px solid #000;
+    padding-top: 0.05em; vertical-align: middle; }
+  .m-accent { display: inline-block; position: relative;
+    margin-top: 0.55em; vertical-align: middle; }
+  .m-accent:before { position: absolute; top: -0.75em; left: 0; right: 0;
+    text-align: center; font-size: 0.85em; line-height: 1; }
+  .m-hat:before   { content: "^"; }
+  .m-tilde:before { content: "~"; }
+  .m-bar:before   { content: "\203E"; }
+  .m-dot:before   { content: "\00B7"; }
+  .m-ddot:before  { content: "\00A8"; }
+  .m-acute:before { content: "\00B4"; }
+  .m-grave:before { content: "`"; }
+  .m-check:before { content: "\02C7"; }
+  .m-breve:before { content: "\02D8"; }
+  .m-vec:before   { content: "\2192"; }
+
+  .m-bold { font-weight: bold; font-style: normal; }
+  .m-bold .m-mi { font-style: normal; }
+  .m-italic { font-style: italic; }
+  .m-mathrm { font-style: normal; }
+  .m-blackboard { font-family: "Cambria Math", "Times New Roman", serif; font-weight: bold; }
+  .m-calligraphic { font-family: "Brush Script MT", "Lucida Handwriting", cursive; font-style: italic; }
+  .m-mi { font-style: italic; }
+  .m-text { font-style: normal; font-family: inherit; white-space: pre; }
+  .m-space { display: inline-block; }
+  .m-overset { display: inline-block; vertical-align: middle;
+    text-align: center; line-height: 1; }
+  .m-overset > .m-over { display: block; font-size: 0.72em; }
+  .m-overset > .m-base { display: block; }
+  .m-largeop { display: inline-block; vertical-align: middle;
+    font-size: 1.3em; line-height: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>LaTeX Formula Viewer<span class="badge">Fixed: matrix + sqrt layout</span></h1>
+    <p class="hint">
+      Click <b>PNG</b> or <b>JPG</b> → image appears below the formula. Right-click → Save image as… (or long-press on touch).
+      <b>Fixes:</b> matrix shows all rows; sqrt over multi-line content draws the bar tightly.
+    </p>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <h2>Input</h2>
+      <textarea id="src" spellcheck="false"></textarea>
+      <div class="toolbar">
+        <button class="primary" id="btnRender">Render</button>
+        <button id="btnUnescape">Unescape \\ → \</button>
+        <button id="btnSimple">Simple → LaTeX</button>
+        <button id="btnSample">Load Sample</button>
+        <button id="btnClear">Clear</button>
+        <button id="btnCanvasTest">Test Canvas</button>
+      </div>
+      <div class="toolbar">
+        <label class="chk"><input type="checkbox" id="optUnescape"> Auto unescape</label>
+        <label class="chk"><input type="checkbox" id="optWrap" checked> Auto-wrap with $$</label>
+        <label class="chk"><input type="checkbox" id="optAuto" checked> Auto-render</label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Preview</h2>
+      <div id="preview"></div>
+    </section>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var srcEl = $('src');
+  var previewEl = $('preview');
+  var optUnesc = $('optUnescape');
+  var optWrap = $('optWrap');
+  var optAuto = $('optAuto');
+
+  function escapeXml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+
+  /* ============================================================
+   *  Symbols
+   * ============================================================ */
+  var SYMBOLS = {
+    'alpha':'α','beta':'β','gamma':'γ','delta':'δ','epsilon':'ε','varepsilon':'ε',
+    'zeta':'ζ','eta':'η','theta':'θ','vartheta':'ϑ','iota':'ι','kappa':'κ',
+    'lambda':'λ','mu':'μ','nu':'ν','xi':'ξ','pi':'π','rho':'ρ',
+    'sigma':'σ','tau':'τ','upsilon':'υ','phi':'φ','varphi':'φ','chi':'χ',
+    'psi':'ψ','omega':'ω',
+    'Gamma':'Γ','Delta':'Δ','Theta':'Θ','Lambda':'Λ','Xi':'Ξ','Pi':'Π',
+    'Sigma':'Σ','Upsilon':'Υ','Phi':'Φ','Psi':'Ψ','Omega':'Ω',
+    'times':'×','cdot':'⋅','div':'÷','pm':'±','mp':'∓',
+    'circ':'∘','bullet':'•','oplus':'⊕','otimes':'⊗','cap':'∩','cup':'∪',
+    'vee':'∨','wedge':'∧','setminus':'∖',
+    'le':'≤','leq':'≤','ge':'≥','geq':'≥','ne':'≠','neq':'≠',
+    'approx':'≈','equiv':'≡','sim':'∼','simeq':'≃','cong':'≅',
+    'propto':'∝','ll':'≪','gg':'≫',
+    'in':'∈','notin':'∉','subset':'⊂','supset':'⊃',
+    'subseteq':'⊆','supseteq':'⊇','perp':'⊥','parallel':'∥','mid':'∣',
+    'to':'→','gets':'←','rightarrow':'→','leftarrow':'←',
+    'Rightarrow':'⇒','Leftarrow':'⇐','Leftrightarrow':'⇔','leftrightarrow':'↔',
+    'longrightarrow':'⟶','longleftarrow':'⟵','Longrightarrow':'⟹',
+    'mapsto':'↦','uparrow':'↑','downarrow':'↓',
+    'emptyset':'∅','varnothing':'∅','forall':'∀','exists':'∃','neg':'¬','lnot':'¬',
+    'sum':'∑','prod':'∏','int':'∫','iint':'∬','iiint':'∭','oint':'∮',
+    'bigcup':'⋃','bigcap':'⋂','bigoplus':'⨁','bigotimes':'⨂',
+    'langle':'⟨','rangle':'⟩','lfloor':'⌊','rfloor':'⌋',
+    'lceil':'⌈','rceil':'⌉','lbrace':'{','rbrace':'}',
+    'lbrack':'[','rbrack':']','vert':'|','Vert':'‖','backslash':'\\',
+    'ldots':'…','cdots':'⋯','vdots':'⋮','ddots':'⋱','prime':'′',
+    'infty':'∞','partial':'∂','nabla':'∇','hbar':'ℏ','ell':'ℓ',
+    'Re':'ℜ','Im':'ℑ','aleph':'ℵ','angle':'∠',
+    'triangle':'△','square':'□','blacksquare':'■',
+    'sin':'sin','cos':'cos','tan':'tan','cot':'cot',
+    'arcsin':'arcsin','arccos':'arccos','arctan':'arctan',
+    'log':'log','ln':'ln','lg':'lg','exp':'exp',
+    'lim':'lim','max':'max','min':'min','sup':'sup','inf':'inf',
+    'det':'det','dim':'dim','ker':'ker','deg':'deg'
+  };
+
+  var FUNC_NAMES = {
+    'sin':1,'cos':1,'tan':1,'cot':1,'arcsin':1,'arccos':1,'arctan':1,
+    'log':1,'ln':1,'lg':1,'exp':1,'lim':1,'max':1,'min':1,'sup':1,'inf':1,
+    'det':1,'dim':1,'ker':1,'deg':1
+  };
+  var LARGE_OPS = {
+    'sum':1,'prod':1,'int':1,'iint':1,'iiint':1,'oint':1,
+    'bigcup':1,'bigcap':1,'bigoplus':1,'bigotimes':1
+  };
+  var ACCENTS = {
+    'hat':'hat','widehat':'hat','tilde':'tilde','widetilde':'tilde',
+    'bar':'bar','vec':'vec','dot':'dot','ddot':'ddot',
+    'acute':'acute','grave':'grave','check':'check','breve':'breve'
+  };
+  var STRETCH_OVER = {
+    'overrightarrow':'m-overrightarrow',
+    'overleftarrow':'m-overrightarrow m-overleftarrow',
+    'overline':'m-overline'
+  };
+  var FONT_CMDS = {
+    'mathbf':'m-bold','mathrm':'m-mathrm','mathit':'m-italic',
+    'mathbb':'m-blackboard','mathcal':'m-calligraphic',
+    'mathsf':'m-mathrm','mathtt':'m-mathrm'
+  };
+
+  /* ============================================================
+   *  Parser (unchanged)
+   * ============================================================ */
+  function LatexParser(src) { this.src = src; this.pos = 0; }
+  LatexParser.prototype.eof = function () { return this.pos >= this.src.length; };
+  LatexParser.prototype.peek = function () { return this.src[this.pos]; };
+  LatexParser.prototype.skipSpaces = function () {
+    while (!this.eof() && /\s/.test(this.src[this.pos])) this.pos++;
+  };
+  LatexParser.prototype.parse = function () { return this.parseExpr([]); };
+
+  LatexParser.prototype.parseExpr = function (stopTokens) {
+    var items = [];
+    while (!this.eof()) {
+      this.skipSpaces();
+      if (this.eof()) break;
+      var rest = this.src.slice(this.pos);
+      var stop = false;
+      for (var i = 0; i < stopTokens.length; i++) {
+        if (rest.indexOf(stopTokens[i]) === 0) { stop = true; break; }
+      }
+      if (stop) break;
+      var atom = this.parseScriptedAtom();
+      if (!atom) break;
+      if (atom.type === 'empty') continue;
+      items.push(atom);
+    }
+    return { type: 'row', items: items };
+  };
+
+  LatexParser.prototype.parseScriptedAtom = function () {
+    var base = this.parseAtom();
+    if (!base) return null;
+    if (base.type === 'empty' || base.type === 'space' || base.type === 'newline') return base;
+
+    var sub = null, sup = null;
+    while (!this.eof()) {
+      this.skipSpaces();
+      var c = this.peek();
+      if (c === '^' && !sup) { this.pos++; sup = this.parseArg(); }
+      else if (c === '_' && !sub) { this.pos++; sub = this.parseArg(); }
+      else if (c === "'") {
+        this.pos++;
+        var pc = 1;
+        while (!this.eof() && this.peek() === "'") { pc++; this.pos++; }
+        var ps = '';
+        for (var k = 0; k < pc; k++) ps += '\u2032';
+        var pn = { type: 'token', kind: 'mo', value: ps };
+        sup = sup ? { type: 'row', items: [sup, pn] } : pn;
+      } else break;
+    }
+    if (sub || sup) return { type: 'supsub', base: base, sub: sub, sup: sup };
+    return base;
+  };
+
+  LatexParser.prototype.parseAtom = function () {
+    this.skipSpaces();
+    if (this.eof()) return null;
+    var c = this.peek();
+    if (c === '\\') return this.parseCommand();
+    if (c === '{') {
+      this.pos++;
+      var inner = this.parseExpr(['}']);
+      if (this.peek() === '}') this.pos++;
+      return inner;
+    }
+    if (c === '^' || c === '_') {
+      this.pos++;
+      return { type: 'token', kind: 'mo', value: c };
+    }
+    if (c === '&') {
+      this.pos++;
+      return { type: 'token', kind: 'mo', value: '&' };
+    }
+    this.pos++;
+    return this.classifyChar(c);
+  };
+
+  LatexParser.prototype.classifyChar = function (c) {
+    if (/[0-9]/.test(c)) return { type: 'token', kind: 'mn', value: c };
+    if (c === '.') return { type: 'token', kind: 'mo', value: '.' };
+    if (/[a-zA-Z]/.test(c)) return { type: 'token', kind: 'mi', value: c };
+    if (/\s/.test(c)) return { type: 'space', width: '0.25em' };
+    var opMap = {
+      '+':'+','-':'−','*':'∗','/':'/','=':'=',
+      '<':'<','>':'>','(':'(',')':')','[':'[',']':']',
+      '|':'|',',':',',':':':',';':';','!':'!',
+      '?':'?','%':'%','$':'$','#':'#'
+    };
+    if (opMap[c]) return { type: 'token', kind: 'mo', value: opMap[c] };
+    return { type: 'token', kind: 'mo', value: c };
+  };
+
+  LatexParser.prototype.parseArg = function () {
+    this.skipSpaces();
+    if (this.eof()) return { type: 'row', items: [] };
+    var c = this.peek();
+    if (c === '{') {
+      this.pos++;
+      var inner = this.parseExpr(['}']);
+      if (this.peek() === '}') this.pos++;
+      return inner;
+    }
+    if (c === '\\') return this.parseCommand();
+    this.pos++;
+    return this.classifyChar(c);
+  };
+
+  LatexParser.prototype.parseCommand = function () {
+    this.pos++;
+    if (this.eof()) return { type: 'token', kind: 'mo', value: '\\' };
+    var c = this.peek();
+    if (!/[a-zA-Z]/.test(c)) {
+      this.pos++;
+      return this.parseSpecialCommand(c);
+    }
+    var name = '';
+    while (!this.eof() && /[a-zA-Z]/.test(this.peek())) name += this.src[this.pos++];
+    return this.parseNamedCommand(name);
+  };
+
+  LatexParser.prototype.parseSpecialCommand = function (c) {
+    var spaceMap = { ',':'0.17em',';':'0.28em',':':'0.22em','>':'0.22em',' ':'0.25em' };
+    if (spaceMap[c]) return { type: 'space', width: spaceMap[c] };
+    if (c === '!') return { type: 'empty' };
+    if (c === '\\') return { type: 'newline' };
+    var charMap = {
+      '{':'{','}':'}','|':'‖','$':'$','%':'%','&':'&','#':'#','_':'_','^':'^'
+    };
+    if (charMap[c]) return { type: 'token', kind: 'mo', value: charMap[c] };
+    return { type: 'token', kind: 'mo', value: c };
+  };
+
+  LatexParser.prototype.parseNamedCommand = function (name) {
+    var self = this;
+    if (FONT_CMDS[name]) return { type:'styled', cssClass:FONT_CMDS[name], body:self.parseArg() };
+    if (ACCENTS[name]) return { type:'accent', accent:ACCENTS[name], body:self.parseArg() };
+    if (STRETCH_OVER[name]) return { type:'over', cssClass:STRETCH_OVER[name], body:self.parseArg() };
+
+    switch (name) {
+      case 'frac': case 'dfrac': case 'tfrac':
+        return { type:'frac', num:self.parseArg(), den:self.parseArg() };
+      case 'binom': case 'dbinom': case 'tbinom':
+        return { type:'binom', top:self.parseArg(), bottom:self.parseArg() };
+      case 'sqrt': {
+        self.skipSpaces();
+        var index = null;
+        if (self.peek() === '[') {
+          self.pos++;
+          index = self.parseExpr([']']);
+          if (self.peek() === ']') self.pos++;
+        }
+        return { type:'sqrt', index:index, body:self.parseArg() };
+      }
+      case 'left': {
+        self.skipSpaces();
+        var open = self.readDelimiter();
+        var inner = self.parseExpr(['\\right']);
+        var close = '';
+        if (self.src.slice(self.pos, self.pos + 6) === '\\right') {
+          self.pos += 6; self.skipSpaces();
+          close = self.readDelimiter();
+        }
+        return { type:'fenced', open:open, close:close, inner:inner };
+      }
+      case 'right': {
+        self.skipSpaces();
+        return { type:'token', kind:'mo', value:self.readDelimiter() };
+      }
+      case 'begin': {
+        self.skipSpaces();
+        var env = '';
+        if (self.peek() === '{') {
+          self.pos++;
+          while (!self.eof() && self.peek() !== '}') env += self.src[self.pos++];
+          if (self.peek() === '}') self.pos++;
+        }
+        self.skipSpaces();
+        if (self.peek() === '[') {
+          self.pos++;
+          while (!self.eof() && self.peek() !== ']') self.pos++;
+          if (self.peek() === ']') self.pos++;
+        }
+        return { type:'matrix', env:env, rows:self.parseEnvRows() };
+      }
+      case 'end': {
+        self.skipSpaces();
+        if (self.peek() === '{') {
+          self.pos++;
+          while (!self.eof() && self.peek() !== '}') self.pos++;
+          if (self.peek() === '}') self.pos++;
+        }
+        return { type:'empty' };
+      }
+      case 'boxed': return { type:'boxed', body:self.parseArg() };
+      case 'overset': case 'stackrel': {
+        var over = self.parseArg(); var base = self.parseArg();
+        return { type:'overset', over:over, base:base };
+      }
+      case 'underset': {
+        var under = self.parseArg(); var base2 = self.parseArg();
+        return { type:'underset', under:under, base:base2 };
+      }
+      case 'text': case 'textrm': case 'mbox': case 'operatorname':
+      case 'textbf': case 'textit': case 'textsf': case 'texttt': {
+        self.skipSpaces();
+        var text = '';
+        if (self.peek() === '{') {
+          self.pos++;
+          var depth = 1;
+          while (!self.eof() && depth > 0) {
+            var ch = self.src[self.pos++];
+            if (ch === '{') depth++;
+            else if (ch === '}') depth--;
+            if (depth > 0) text += ch;
+          }
+        } else {
+          text = self.src[self.pos++] || '';
+        }
+        var cls = 'm-text';
+        if (name === 'textbf') cls += ' m-bold';
+        else if (name === 'textit') cls += ' m-italic';
+        return { type:'mtext', value:text, cssClass:cls };
+      }
+      case 'quad': return { type:'space', width:'1em' };
+      case 'qquad': return { type:'space', width:'2em' };
+      case 'displaystyle': case 'textstyle': case 'scriptstyle': case 'scriptscriptstyle':
+      case 'limits': case 'nolimits':
+      case 'big': case 'Big': case 'bigg': case 'Bigg':
+      case 'bigl': case 'bigr': case 'Bigl': case 'Bigr':
+      case 'biggl': case 'biggr': case 'Biggl': case 'Biggr':
+      case 'middle':
+        return { type:'empty' };
+      default: {
+        var sym = SYMBOLS[name];
+        if (sym) {
+          if (LARGE_OPS[name]) return { type:'largeop', value:sym };
+          if (FUNC_NAMES[name]) return { type:'token', kind:'mi', value:sym, func:true };
+          var isLetter = /^[a-zA-Z\u0370-\u03FF\u2100-\u214F]/.test(sym);
+          return { type:'token', kind:isLetter ? 'mi' : 'mo', value:sym };
+        }
+        return { type:'token', kind:'mi', value:name };
+      }
+    }
+  };
+
+  LatexParser.prototype.readDelimiter = function () {
+    this.skipSpaces();
+    if (this.eof()) return '';
+    var c = this.peek();
+    if (c === '.') { this.pos++; return ''; }
+    if (c === '\\') {
+      this.pos++;
+      if (this.eof()) return '';
+      var c2 = this.peek();
+      if (c2 === '{') { this.pos++; return '{'; }
+      if (c2 === '}') { this.pos++; return '}'; }
+      if (c2 === '|') { this.pos++; return '‖'; }
+      var nm = '';
+      while (!this.eof() && /[a-zA-Z]/.test(this.peek())) nm += this.src[this.pos++];
+      var map = {
+        langle:'⟨',rangle:'⟩',lfloor:'⌊',rfloor:'⌋',
+        lceil:'⌈',rceil:'⌉',vert:'|',Vert:'‖',
+        lbrace:'{',rbrace:'}',lbrack:'[',rbrack:']',backslash:'\\'
+      };
+      return map[nm] || '';
+    }
+    this.pos++;
+    return c;
+  };
+
+  LatexParser.prototype.parseEnvRows = function () {
+    var rows = [], currentRow = [], currentCell = { type:'row', items:[] };
+    while (!this.eof()) {
+      this.skipSpaces();
+      if (this.eof()) break;
+      var rest = this.src.slice(this.pos);
+      if (rest.indexOf('\\end') === 0) {
+        this.pos += 4; this.skipSpaces();
+        if (this.peek() === '{') {
+          this.pos++;
+          while (!this.eof() && this.peek() !== '}') this.pos++;
+          if (this.peek() === '}') this.pos++;
+        }
+        break;
+      }
+      if (rest.indexOf('\\\\') === 0) {
+        this.pos += 2; this.skipSpaces();
+        if (this.peek() === '[') {
+          this.pos++;
+          while (!this.eof() && this.peek() !== ']') this.pos++;
+          if (this.peek() === ']') this.pos++;
+        }
+        currentRow.push(currentCell);
+        rows.push(currentRow);
+        currentRow = []; currentCell = { type:'row', items:[] };
+        continue;
+      }
+      if (this.peek() === '&') {
+        this.pos++;
+        currentRow.push(currentCell);
+        currentCell = { type:'row', items:[] };
+        continue;
+      }
+      var atom = this.parseScriptedAtom();
+      if (!atom) break;
+      if (atom.type === 'empty') continue;
+      currentCell.items.push(atom);
+    }
+    if (currentCell.items.length > 0) currentRow.push(currentCell);
+    if (currentRow.length > 0) rows.push(currentRow);
+    return rows;
+  };
+
+  /* ============================================================
+   *  HTML Renderer (unchanged)
+   * ============================================================ */
+  function renderNode(node) {
+    if (!node) return '';
+    switch (node.type) {
+      case 'empty': return '';
+      case 'space': return '<span class="m-space" style="width:' + node.width + ';"></span>';
+      case 'newline': return '<br>';
+      case 'mtext': return '<span class="' + node.cssClass + '">' + escapeXml(node.value) + '</span>';
+      case 'token':
+        if (node.func) return '<span class="m-mathrm">' + escapeXml(node.value) + '</span>';
+        if (node.kind === 'mi') return '<i class="m-mi">' + escapeXml(node.value) + '</i>';
+        return escapeXml(node.value);
+      case 'largeop':
+        return '<span class="m-largeop">' + escapeXml(node.value) + '</span>';
+      case 'row': {
+        if (node.items.length === 0) return '';
+        var html = '';
+        for (var i = 0; i < node.items.length; i++) html += renderNode(node.items[i]);
+        return html;
+      }
+      case 'frac':
+        return '<span class="m-frac"><span class="m-num">' + renderNode(node.num) +
+               '</span><span class="m-line"></span><span class="m-den">' +
+               renderNode(node.den) + '</span></span>';
+      case 'binom': {
+        var inner = '<span class="m-frac"><span class="m-num">' + renderNode(node.top) +
+                    '</span><span class="m-line" style="background:transparent;"></span>' +
+                    '<span class="m-den">' + renderNode(node.bottom) + '</span></span>';
+        return '<span class="m-fence-pair"><span class="m-fence-open">(</span>' +
+               '<span class="m-fence-content">' + inner + '</span>' +
+               '<span class="m-fence-close">)</span></span>';
+      }
+      case 'sqrt': {
+        var idx = node.index ? '<span class="m-sqrt-index">' + renderNode(node.index) + '</span>' : '';
+        return '<span class="m-sqrt">' + idx +
+                 '<span class="m-sqrt-sign">√</span>' +
+                 '<span class="m-sqrt-wrap">' +
+                   '<span class="m-sqrt-line"></span>' +
+                   '<span class="m-sqrt-body">' + renderNode(node.body) + '</span>' +
+                 '</span></span>';
+      }
+      case 'supsub': {
+        var base = renderNode(node.base);
+        if (node.sub && node.sup) {
+          return '<span class="m-supsub">' + base +
+                 '<span class="m-supsub-stack">' +
+                   '<span class="m-sup-top">' + renderNode(node.sup) + '</span>' +
+                   '<span class="m-sub-bottom">' + renderNode(node.sub) + '</span>' +
+                 '</span></span>';
+        }
+        if (node.sup) return '<span class="m-supsub">' + base + '<sup class="m-sup">' + renderNode(node.sup) + '</sup></span>';
+        if (node.sub) return '<span class="m-supsub">' + base + '<sub class="m-sub">' + renderNode(node.sub) + '</sub></span>';
+        return base;
+      }
+      case 'fenced': {
+        var o = node.open ? '<span class="m-fence-open">' + escapeXml(node.open) + '</span>' : '';
+        var cl = node.close ? '<span class="m-fence-close">' + escapeXml(node.close) + '</span>' : '';
+        return '<span class="m-fence-pair">' + o +
+               '<span class="m-fence-content">' + renderNode(node.inner) + '</span>' +
+               cl + '</span>';
+      }
+      case 'matrix': {
+        var env = node.env;
+        var isAligned = env === 'aligned' || env === 'align' || env === 'align*' || env === 'split';
+        var nCols = 1;
+        for (var r = 0; r < node.rows.length; r++) {
+          if (node.rows[r].length > nCols) nCols = node.rows[r].length;
+        }
+        var tableClass = isAligned ? 'm-aligned' : 'm-matrix';
+        var rowClass = isAligned ? 'm-aligned-row' : 'm-matrix-row';
+        var cellClass = isAligned ? 'm-aligned-cell' : 'm-matrix-cell';
+        var rowsHtml = '';
+        for (var ri = 0; ri < node.rows.length; ri++) {
+          var row = node.rows[ri];
+          var cells = '';
+          for (var ci = 0; ci < row.length; ci++) {
+            cells += '<span class="' + cellClass + '">' + renderNode(row[ci]) + '</span>';
+          }
+          for (var ci2 = row.length; ci2 < nCols; ci2++) {
+            cells += '<span class="' + cellClass + '"></span>';
+          }
+          rowsHtml += '<div class="' + rowClass + '">' + cells + '</div>';
+        }
+        var table = '<span class="' + tableClass + '">' + rowsHtml + '</span>';
+        var wraps = { 'pmatrix':['(',')'], 'bmatrix':['[',']'], 'Bmatrix':['{','}'],
+                      'vmatrix':['|','|'], 'Vmatrix':['‖','‖'] };
+        if (wraps[env]) {
+          var pair = wraps[env];
+          return '<span class="m-matrix-fence">' +
+                 '<span class="m-fence-open">' + pair[0] + '</span>' + table +
+                 '<span class="m-fence-close">' + pair[1] + '</span></span>';
+        }
+        if (env === 'cases') {
+          return '<span class="m-matrix-fence">' +
+                 '<span class="m-fence-open">{</span>' + table + '</span>';
+        }
+        return table;
+      }
+      case 'boxed': return '<span class="m-boxed">' + renderNode(node.body) + '</span>';
+      case 'styled': return '<span class="' + node.cssClass + '">' + renderNode(node.body) + '</span>';
+      case 'accent': return '<span class="m-accent m-' + node.accent + '">' + renderNode(node.body) + '</span>';
+      case 'over': return '<span class="' + node.cssClass + '">' + renderNode(node.body) + '</span>';
+      case 'overset':
+        return '<span class="m-overset"><span class="m-over">' + renderNode(node.over) + '</span>' +
+               '<span class="m-base">' + renderNode(node.base) + '</span></span>';
+      case 'underset':
+        return '<span class="m-overset"><span class="m-base">' + renderNode(node.base) + '</span>' +
+               '<span class="m-over">' + renderNode(node.under) + '</span></span>';
+      default: return '';
+    }
+  }
+
+  /* ============================================================
+   *  Canvas 2D Renderer — ★ FIXED v2 ★
+   * ============================================================ */
+  var CANVAS_FONT = '"Cambria Math", "Times New Roman", "STIX Two Math", serif';
+  var cctx = null;
+
+  function cfont(kind, func, size) {
+    if (kind === 'mi' && !func) return 'italic ' + size + 'px ' + CANVAS_FONT;
+    return size + 'px ' + CANVAS_FONT;
+  }
+
+  /* ---------- FIXED: cmeasure ---------- */
+  function cmeasure(node, size) {
+    if (!node) return { width: 0, height: size, ascent: size * 0.7, descent: size * 0.3 };
+    switch (node.type) {
+      case 'empty': case 'newline':
+        return { width: 0, height: size, ascent: size * 0.7, descent: size * 0.3 };
+      case 'space':
+        return { width: size * 0.25, height: size, ascent: size * 0.7, descent: size * 0.3 };
+      case 'char': case 'token': {
+        cctx.font = cfont(node.kind, node.func, size);
+        var w = cctx.measureText(node.value).width;
+        return { width: w, height: size * 1.2, ascent: size * 0.85, descent: size * 0.35 };
+      }
+      case 'mtext': {
+        cctx.font = size + 'px ' + CANVAS_FONT;
+        var w = cctx.measureText(node.value).width;
+        return { width: w, height: size * 1.2, ascent: size * 0.85, descent: size * 0.35 };
+      }
+      case 'largeop': {
+        var s = size * 1.4;
+        cctx.font = s + 'px ' + CANVAS_FONT;
+        var w = cctx.measureText(node.value).width;
+        return { width: w, height: s * 1.3, ascent: s * 0.95, descent: s * 0.35 };
+      }
+      case 'row': {
+        var totalW = 0, maxA = size * 0.7, maxD = size * 0.3;
+        for (var i = 0; i < node.items.length; i++) {
+          var c = cmeasure(node.items[i], size);
+          totalW += c.width;
+          if (c.ascent > maxA) maxA = c.ascent;
+          if (c.descent > maxD) maxD = c.descent;
+        }
+        return { width: totalW, height: maxA + maxD, ascent: maxA, descent: maxD };
+      }
+      case 'frac': {
+        var subSize = size * 0.75;
+        var num = cmeasure(node.num, subSize);
+        var den = cmeasure(node.den, subSize);
+        var gap = Math.max(3, size * 0.12);
+        var lineW = Math.max(num.width, den.width) + 4;
+        return { width: lineW, height: num.height + den.height + gap * 2 + 1,
+          ascent: num.height + gap + 1, descent: den.height + gap };
+      }
+      case 'sqrt': {
+        var subSize = size * 0.95;
+        var body = cmeasure(node.body, subSize);
+        var signW = size * 0.65;
+        var idxW = node.index ? cmeasure(node.index, size * 0.6).width : 0;
+        return { width: signW + body.width + 4 + (node.index ? idxW * 0.5 : 0),
+          height: body.height + 4, ascent: body.ascent + 3, descent: body.descent + 1 };
+      }
+      case 'supsub': {
+        /* ★ FIXED: use same formula as cdraw */
+        var b = cmeasure(node.base, size);
+        var sSize = size * 0.7;
+        var sub = node.sub ? cmeasure(node.sub, sSize) : { width: 0, height: 0, ascent: 0, descent: 0 };
+        var sup = node.sup ? cmeasure(node.sup, sSize) : { width: 0, height: 0, ascent: 0, descent: 0 };
+        var scriptW = Math.max(sub.width, sup.width);
+        var supShift = node.sup ? Math.max(size * 0.4, sup.ascent * 0.7) : 0;
+        var subShift = node.sub ? Math.max(size * 0.15, sub.descent * 0.7) : 0;
+        var ascent = Math.max(b.ascent, supShift + sup.ascent);
+        var descent = Math.max(b.descent, subShift + sub.descent);
+        return { width: b.width + scriptW + 1, height: ascent + descent,
+          ascent: ascent, descent: descent };
+      }
+      case 'fenced': {
+        var inner = cmeasure(node.inner, size);
+        var fenceW = size * 0.55;
+        return { width: (node.open ? fenceW : 0) + inner.width + (node.close ? fenceW : 0),
+          height: inner.height, ascent: inner.ascent, descent: inner.descent };
+      }
+      case 'matrix': {
+        /* ★ FIXED: ascent = rowA[0], descent = totalH - rowA[0] */
+        var rows = node.rows;
+        var nRows = rows.length;
+        var nCols = 0;
+        for (var r = 0; r < nRows; r++) {
+          if (rows[r].length > nCols) nCols = rows[r].length;
+        }
+        var colWidths = [];
+        for (var c = 0; c < nCols; c++) colWidths[c] = 0;
+        var rowA = [], rowD = [], rowH = [];
+        for (var r = 0; r < nRows; r++) {
+          var ra = 0, rd = 0;
+          for (var c = 0; c < rows[r].length; c++) {
+            var cm = cmeasure(rows[r][c], size);
+            if (cm.width > colWidths[c]) colWidths[c] = cm.width;
+            if (cm.ascent > ra) ra = cm.ascent;
+            if (cm.descent > rd) rd = cm.descent;
+          }
+          rowA[r] = ra; rowD[r] = rd; rowH[r] = ra + rd;
+        }
+        var colGap = size * 0.5;
+        var rowGap = size * 0.2;
+        var totalW = 0;
+        for (var c = 0; c < nCols; c++) totalW += colWidths[c];
+        totalW += (nCols - 1) * colGap;
+        var totalH = 0;
+        for (var r = 0; r < nRows; r++) totalH += rowH[r];
+        totalH += (nRows - 1) * rowGap;
+        var matrixAscent = rowA[0] || size * 0.7;
+        var matrixDescent = totalH - matrixAscent;
+        var envWraps = { 'pmatrix':1,'bmatrix':1,'Bmatrix':1,'vmatrix':1,'Vmatrix':1,'cases':1 };
+        var extraW = envWraps[node.env] ? size * 0.9 : 0;
+        return { width: totalW + extraW, height: totalH,
+          ascent: matrixAscent, descent: matrixDescent };
+      }
+      case 'boxed': {
+        var inner = cmeasure(node.body, size);
+        var pad = Math.max(3, size * 0.2);
+        return { width: inner.width + pad * 2, height: inner.height + pad * 2,
+          ascent: inner.ascent + pad, descent: inner.descent + pad };
+      }
+      case 'styled': return cmeasure(node.body, size);
+      case 'over': {
+        var inner = cmeasure(node.body, size);
+        var extraH = size * 0.5;
+        return { width: inner.width, height: inner.height + extraH,
+          ascent: inner.ascent + extraH, descent: inner.descent };
+      }
+      case 'accent': {
+        var inner = cmeasure(node.body, size);
+        var extraH = size * 0.35;
+        return { width: inner.width, height: inner.height + extraH,
+          ascent: inner.ascent + extraH, descent: inner.descent };
+      }
+      case 'overset': {
+        var over = cmeasure(node.over, size * 0.72);
+        var base = cmeasure(node.base, size);
+        return { width: Math.max(over.width, base.width),
+          height: over.height + base.height,
+          ascent: over.height + base.ascent, descent: base.descent };
+      }
+      case 'underset': {
+        var under = cmeasure(node.under, size * 0.72);
+        var base = cmeasure(node.base, size);
+        return { width: Math.max(under.width, base.width),
+          height: base.height + under.height,
+          ascent: base.ascent, descent: base.descent + under.height };
+      }
+      case 'binom': {
+        var top = cmeasure(node.top, size * 0.72);
+        var bot = cmeasure(node.bottom, size * 0.72);
+        var w = Math.max(top.width, bot.width) + 4;
+        return { width: w + size * 0.5, height: top.height + bot.height + 6,
+          ascent: top.height + 3, descent: bot.height + 3 };
+      }
+      default:
+        return { width: size * 0.5, height: size, ascent: size * 0.7, descent: size * 0.3 };
+    }
+  }
+
+  /* ---------- ★ NEW: helper to draw a stretched delimiter ---------- */
+  function drawStretchedChar(ch, x, baselineY, innerAscent, innerDescent, fontSize) {
+    if (!ch) return 0;
+    cctx.font = fontSize + 'px ' + CANVAS_FONT;
+    var m = cctx.measureText(ch);
+    var A, D;
+    if (typeof m.actualBoundingBoxAscent === 'number' && m.actualBoundingBoxAscent > 0) {
+      A = m.actualBoundingBoxAscent;
+      D = (typeof m.actualBoundingBoxDescent === 'number' && m.actualBoundingBoxDescent > 0)
+          ? m.actualBoundingBoxDescent : fontSize * 0.25;
+    } else {
+      /* Fallback for older browsers */
+      A = fontSize * 0.75;
+      D = fontSize * 0.25;
+    }
+    var targetH = innerAscent + innerDescent;
+    var scaleY = targetH > 0 ? Math.max(1, targetH / (A + D)) : 1;
+    var parenBaseY = baselineY - innerAscent + A * scaleY;
+    cctx.save();
+    cctx.translate(x, parenBaseY);
+    cctx.scale(1, scaleY);
+    cctx.textAlign = 'left';
+    cctx.textBaseline = 'alphabetic';
+    cctx.fillText(ch, 0, 0);
+    cctx.restore();
+    return m.width;
+  }
+
+  /* ---------- ★ FIXED: cdraw ---------- */
+  function cdraw(node, x, baselineY, size) {
+    if (!node) return 0;
+    switch (node.type) {
+      case 'empty': case 'newline': return 0;
+      case 'space': return size * 0.25;
+      case 'char': case 'token': {
+        cctx.font = cfont(node.kind, node.func, size);
+        cctx.textAlign = 'left'; cctx.textBaseline = 'alphabetic';
+        cctx.fillText(node.value, x, baselineY);
+        return cctx.measureText(node.value).width;
+      }
+      case 'mtext': {
+        cctx.font = size + 'px ' + CANVAS_FONT;
+        cctx.textAlign = 'left'; cctx.textBaseline = 'alphabetic';
+        cctx.fillText(node.value, x, baselineY);
+        return cctx.measureText(node.value).width;
+      }
+      case 'largeop': {
+        var s = size * 1.4;
+        cctx.font = s + 'px ' + CANVAS_FONT;
+        cctx.textAlign = 'left'; cctx.textBaseline = 'alphabetic';
+        cctx.fillText(node.value, x, baselineY + s * 0.08);
+        return cctx.measureText(node.value).width;
+      }
+      case 'row': {
+        var curX = x;
+        for (var i = 0; i < node.items.length; i++) {
+          curX += cdraw(node.items[i], curX, baselineY, size);
+        }
+        return curX - x;
+      }
+      case 'frac': {
+        var subSize = size * 0.75;
+        var num = cmeasure(node.num, subSize);
+        var den = cmeasure(node.den, subSize);
+        var gap = Math.max(3, size * 0.12);
+        var w = Math.max(num.width, den.width) + 4;
+        var lineY = baselineY;
+        cdraw(node.num, x + (w - num.width) / 2, lineY - gap - num.descent, subSize);
+        cctx.beginPath();
+        cctx.moveTo(x + 2, lineY);
+        cctx.lineTo(x + w - 2, lineY);
+        cctx.lineWidth = 1.2;
+        cctx.stroke();
+        cdraw(node.den, x + (w - den.width) / 2, lineY + gap + den.ascent, subSize);
+        return w;
+      }
+      case 'sqrt': {
+        var subSize = size * 0.95;
+        var body = cmeasure(node.body, subSize);
+        var signW = size * 0.65;
+        /* Draw √ sign — scale vertically if body is multi-line */
+        cctx.font = size + 'px ' + CANVAS_FONT;
+        cctx.textAlign = 'left'; cctx.textBaseline = 'alphabetic';
+        var sqrtTotalH = body.ascent + body.descent;
+        var singleLineH = size * 1.0;
+        if (sqrtTotalH > singleLineH * 1.15) {
+          /* Stretch the √ sign vertically to cover the body */
+          var scaleSignY = sqrtTotalH / singleLineH;
+          var signBase = baselineY - body.ascent + size * 0.75 * scaleSignY;
+          cctx.save();
+          cctx.translate(x, signBase);
+          cctx.scale(1, scaleSignY);
+          cctx.fillText('√', 0, 0);
+          cctx.restore();
+        } else {
+          cctx.fillText('√', x, baselineY);
+        }
+        /* Top bar */
+        var lineStartX = x + signW - 2;
+        var lineEndX = x + signW + body.width + 2;
+        var sqrtTop = baselineY - body.ascent - 2;
+        cctx.beginPath();
+        cctx.moveTo(lineStartX, sqrtTop);
+        cctx.lineTo(lineEndX, sqrtTop);
+        cctx.lineWidth = 1.2;
+        cctx.stroke();
+        /* Optional index (n-th root) */
+        if (node.index) {
+          var idxSize = size * 0.55;
+          var idx = cmeasure(node.index, idxSize);
+          cdraw(node.index, x - idx.width * 0.3, baselineY - size * 0.35, idxSize);
+        }
+        cdraw(node.body, x + signW, baselineY, subSize);
+        return signW + body.width + 4;
+      }
+      case 'supsub': {
+        /* ★ FIXED: use consistent formula with cmeasure */
+        var baseW = cdraw(node.base, x, baselineY, size);
+        var sSize = size * 0.7;
+        var scriptX = x + baseW + 1;
+        var scriptW = 0;
+        if (node.sup) {
+          var supM = cmeasure(node.sup, sSize);
+          var supY = baselineY - Math.max(size * 0.4, supM.ascent * 0.7);
+          cdraw(node.sup, scriptX, supY, sSize);
+          scriptW = Math.max(scriptW, supM.width);
+        }
+        if (node.sub) {
+          var subM = cmeasure(node.sub, sSize);
+          var subY = baselineY + Math.max(size * 0.15, subM.descent * 0.7);
+          cdraw(node.sub, scriptX, subY, sSize);
+          scriptW = Math.max(scriptW, subM.width);
+        }
+        return baseW + scriptW + 1;
+      }
+      case 'fenced': {
+        /* ★ FIXED: use drawStretchedChar for accurate bracket placement */
+        var inner = cmeasure(node.inner, size);
+        var curX = x;
+        var parenFontSize = size * 1.05;
+        var parenW = size * 0.55;
+        if (node.open) {
+          drawStretchedChar(node.open, curX, baselineY, inner.ascent, inner.descent, parenFontSize);
+          curX += parenW;
+        }
+        curX += cdraw(node.inner, curX, baselineY, size);
+        if (node.close) {
+          drawStretchedChar(node.close, curX, baselineY, inner.ascent, inner.descent, parenFontSize);
+          curX += parenW;
+        }
+        return curX - x;
+      }
+      case 'matrix': {
+        var rows = node.rows;
+        var nRows = rows.length;
+        var nCols = 0;
+        for (var r = 0; r < nRows; r++) {
+          if (rows[r].length > nCols) nCols = rows[r].length;
+        }
+        var colWidths = [];
+        for (var c = 0; c < nCols; c++) colWidths[c] = 0;
+        var rowA = [], rowD = [], rowH = [];
+        for (var r = 0; r < nRows; r++) {
+          var ra = 0, rd = 0;
+          for (var c = 0; c < rows[r].length; c++) {
+            var cm = cmeasure(rows[r][c], size);
+            if (cm.width > colWidths[c]) colWidths[c] = cm.width;
+            if (cm.ascent > ra) ra = cm.ascent;
+            if (cm.descent > rd) rd = cm.descent;
+          }
+          rowA[r] = ra; rowD[r] = rd; rowH[r] = ra + rd;
+        }
+        var colGap = size * 0.5;
+        var rowGap = size * 0.2;
+        var isAligned = node.env === 'aligned' || node.env === 'align' || node.env === 'align*';
+        var isCases = node.env === 'cases';
+        var isWrapped = (node.env === 'pmatrix' || node.env === 'bmatrix' ||
+                         node.env === 'Bmatrix' || node.env === 'vmatrix' ||
+                         node.env === 'Vmatrix');
+        var tableX = x;
+        if (isWrapped || isCases) tableX += size * 0.4;
+        /* Draw rows — first row baseline = baselineY */
+        var curY = baselineY - rowA[0];
+        for (var r = 0; r < nRows; r++) {
+          var curX = tableX;
+          for (var c = 0; c < rows[r].length; c++) {
+            var cellW = cmeasure(rows[r][c], size).width;
+            var cellX;
+            if (isAligned) cellX = c % 2 === 0 ? curX + colWidths[c] - cellW : curX;
+            else if (isCases) cellX = curX;
+            else cellX = curX + (colWidths[c] - cellW) / 2;
+            var cellY = curY + rowA[r];
+            cdraw(rows[r][c], cellX, cellY, size);
+            curX += colWidths[c] + colGap;
+          }
+          curY += rowH[r] + rowGap;
+        }
+        var totalW = 0;
+        for (var c = 0; c < nCols; c++) totalW += colWidths[c];
+        totalW += (nCols - 1) * colGap;
+        var totalH = 0;
+        for (var r = 0; r < nRows; r++) totalH += rowH[r];
+        totalH += (nRows - 1) * rowGap;
+        /* Draw brackets using drawStretchedChar */
+        if (isWrapped || isCases) {
+          var openCh = '(', closeCh = ')';
+          if (node.env === 'bmatrix') { openCh = '['; closeCh = ']'; }
+          else if (node.env === 'Bmatrix') { openCh = '{'; closeCh = '}'; }
+          else if (node.env === 'vmatrix') { openCh = '|'; closeCh = '|'; }
+          else if (node.env === 'Vmatrix') { openCh = '‖'; closeCh = '‖'; }
+          else if (isCases) { openCh = '{'; closeCh = ''; }
+          var matAscent = rowA[0];
+          var matDescent = totalH - matAscent;
+          var braceFont = size * 1.1;
+          drawStretchedChar(openCh, x, baselineY, matAscent, matDescent, braceFont);
+          if (closeCh) {
+            drawStretchedChar(closeCh, tableX + totalW + 2, baselineY, matAscent, matDescent, braceFont);
+          }
+        }
+        return totalW + ((isWrapped || isCases) ? size * 0.8 : 0);
+      }
+      case 'boxed': {
+        var inner = cmeasure(node.body, size);
+        var pad = Math.max(3, size * 0.2);
+        cctx.strokeRect(x, baselineY - inner.ascent - pad,
+                        inner.width + pad * 2, inner.ascent + inner.descent + pad * 2);
+        cdraw(node.body, x + pad, baselineY, size);
+        return inner.width + pad * 2;
+      }
+      case 'styled': return cdraw(node.body, x, baselineY, size);
+      case 'over': {
+        var inner = cmeasure(node.body, size);
+        var bodyW = cdraw(node.body, x, baselineY, size);
+        var arrowY = baselineY - inner.ascent - size * 0.25;
+        cctx.beginPath();
+        cctx.moveTo(x, arrowY);
+        cctx.lineTo(x + bodyW, arrowY);
+        cctx.lineWidth = 1;
+        cctx.stroke();
+        if (node.cssClass && node.cssClass.indexOf('overrightarrow') !== -1) {
+          var arrowSize = size * 0.35;
+          var endX = x + bodyW;
+          cctx.beginPath();
+          cctx.moveTo(endX, arrowY);
+          cctx.lineTo(endX - arrowSize * 1.5, arrowY - arrowSize * 0.5);
+          cctx.lineTo(endX - arrowSize * 1.5, arrowY + arrowSize * 0.5);
+          cctx.closePath();
+          cctx.fill();
+        }
+        return bodyW;
+      }
+      case 'accent': {
+        var inner = cmeasure(node.body, size);
+        var bodyW = cdraw(node.body, x, baselineY, size);
+        var accMap = {
+          'hat': '^', 'tilde': '~', 'bar': '‾', 'vec': '→',
+          'dot': '·', 'ddot': '¨', 'acute': '´', 'grave': '`',
+          'check': 'ˇ', 'breve': '˘'
+        };
+        var sym = accMap[node.accent] || '^';
+        cctx.font = (size * 0.9) + 'px ' + CANVAS_FONT;
+        cctx.textAlign = 'center'; cctx.textBaseline = 'alphabetic';
+        cctx.fillText(sym, x + bodyW / 2, baselineY - inner.ascent - size * 0.05);
+        cctx.textAlign = 'left';
+        return bodyW;
+      }
+      case 'overset': {
+        var over = cmeasure(node.over, size * 0.72);
+        var base = cmeasure(node.base, size);
+        var w = Math.max(over.width, base.width);
+        cdraw(node.base, x + (w - base.width) / 2, baselineY, size);
+        cdraw(node.over, x + (w - over.width) / 2, baselineY - base.ascent - size * 0.15, size * 0.72);
+        return w;
+      }
+      case 'underset': {
+        var under = cmeasure(node.under, size * 0.72);
+        var base = cmeasure(node.base, size);
+        var w = Math.max(under.width, base.width);
+        cdraw(node.base, x + (w - base.width) / 2, baselineY, size);
+        cdraw(node.under, x + (w - under.width) / 2, baselineY + base.descent + size * 0.5, size * 0.72);
+        return w;
+      }
+      case 'binom': {
+        var top = cmeasure(node.top, size * 0.72);
+        var bot = cmeasure(node.bottom, size * 0.72);
+        var w = Math.max(top.width, bot.width);
+        var gap = 3;
+        var braceH = top.height + bot.height + gap * 2;
+        var braceFont = size * 1.1;
+        /* Draw parentheses using drawStretchedChar */
+        var binomAscent = top.height + gap;
+        var binomDescent = bot.height + gap;
+        drawStretchedChar('(', x, baselineY, binomAscent, binomDescent, braceFont);
+        cdraw(node.top, x + size * 0.5, baselineY - gap, size * 0.72);
+        cdraw(node.bottom, x + size * 0.5, baselineY + gap + bot.ascent, size * 0.72);
+        drawStretchedChar(')', x + size * 0.5 + w + 2, baselineY, binomAscent, binomDescent, braceFont);
+        return w + size;
+      }
+      default:
+        return 0;
+    }
+  }
+
+  function renderFormulaToCanvas(latex, baseSize) {
+    baseSize = baseSize || 24;
+    var parser = new LatexParser(latex);
+    var ast = parser.parse();
+
+    var tempCanvas = document.createElement('canvas');
+    cctx = tempCanvas.getContext('2d');
+
+    var size = cmeasure(ast, baseSize);
+    var pad = 16;
+    var scale = 2;
+    var finalW = Math.ceil((size.width + pad * 2) * scale);
+    var finalH = Math.ceil((size.height + pad * 2) * scale);
+
+    var maxDim = 8000;
+    if (finalW > maxDim) scale = maxDim / (size.width + pad * 2);
+    if (finalH > maxDim) scale = maxDim / (size.height + pad * 2);
+    finalW = Math.ceil((size.width + pad * 2) * scale);
+    finalH = Math.ceil((size.height + pad * 2) * scale);
+
+    var canvas = document.createElement('canvas');
+    canvas.width = finalW;
+    canvas.height = finalH;
+    cctx = canvas.getContext('2d');
+
+    cctx.fillStyle = '#ffffff';
+    cctx.fillRect(0, 0, finalW, finalH);
+
+    cctx.scale(scale, scale);
+    cctx.fillStyle = '#000000';
+    cctx.strokeStyle = '#000000';
+    cctx.lineWidth = 1;
+
+    var baselineY = pad + size.ascent;
+    cdraw(ast, pad, baselineY, baseSize);
+
+    cctx = null;
+    return canvas;
+  }
+
+  /* ============================================================
+   *  Export (unchanged)
+   * ============================================================ */
+  function exportFormula(latex, format, blockEl) {
+    var canvas;
+    try {
+      canvas = renderFormulaToCanvas(latex, 24);
+    } catch (e) {
+      showExportError(blockEl, 'Canvas rendering failed: ' + (e.message || e));
+      return;
+    }
+
+    if (!canvas || canvas.width === 0 || canvas.height === 0) {
+      showExportError(blockEl, 'Empty canvas (0x0)');
+      return;
+    }
+
+    var mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
+    var dataUrl;
+    try {
+      dataUrl = canvas.toDataURL(mime, 0.92);
+    } catch (e) {
+      showExportError(blockEl,
+        'toDataURL failed: ' + (e.message || e) +
+        ' — the browser may block Canvas export (e.g. privacy mode).');
+      return;
+    }
+
+    if (!dataUrl || dataUrl === 'data:,' || dataUrl.indexOf('data:image/') !== 0) {
+      showExportError(blockEl, 'Empty data URL (canvas too large or blocked)');
+      return;
+    }
+
+    showExportPreview(blockEl, dataUrl, format, canvas.width, canvas.height);
+    tryAutoDownload(dataUrl, format);
+  }
+
+  function showExportPreview(blockEl, dataUrl, format, w, h) {
+    var existing = blockEl.getElementsByClassName('formula-export-preview');
+    if (existing.length > 0) {
+      existing[0].parentNode.removeChild(existing[0]);
+    }
+
+    var wrap = document.createElement('div');
+    wrap.className = 'formula-export-preview';
+
+    var img = document.createElement('img');
+    img.alt = 'Exported formula (' + format.toUpperCase() + ')';
+    img.src = dataUrl;
+    wrap.appendChild(img);
+
+    var hint = document.createElement('div');
+    hint.className = 'formula-export-hint';
+    hint.innerHTML =
+      '<span class="formula-export-ok">✓ ' + format.toUpperCase() +
+      ' ready</span> (' + w + '×' + h + 'px)<br>' +
+      '<b>Right-click the image → Save image as…</b><br>' +
+      'On touch devices: <b>long-press</b> the image → Save image';
+    wrap.appendChild(hint);
+
+    var controls = document.createElement('div');
+    controls.className = 'formula-export-controls';
+
+    var dlLink = document.createElement('a');
+    dlLink.href = dataUrl;
+    var ext = format === 'jpg' ? 'jpg' : 'png';
+    dlLink.download = 'formula-' + (new Date().getTime()) + '.' + ext;
+    dlLink.textContent = '↓ Download ' + format.toUpperCase();
+    dlLink.className = 'formula-export-dl';
+    controls.appendChild(dlLink);
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '✕ Close';
+    closeBtn.className = 'formula-export-close';
+    closeBtn.onclick = function () {
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    };
+    controls.appendChild(closeBtn);
+
+    wrap.appendChild(controls);
+
+    var display = blockEl.getElementsByClassName('m-display')[0];
+    if (display && display.nextSibling) {
+      blockEl.insertBefore(wrap, display.nextSibling);
+    } else {
+      blockEl.appendChild(wrap);
+    }
+
+    try {
+      if (wrap.scrollIntoView) {
+        wrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function showExportError(blockEl, msg) {
+    var div = document.createElement('div');
+    div.className = 'formula-export-error';
+    div.textContent = '⚠ Export failed: ' + msg;
+    blockEl.appendChild(div);
+    setTimeout(function () {
+      if (div.parentNode) div.parentNode.removeChild(div);
+    }, 10000);
+  }
+
+  function tryAutoDownload(dataUrl, format) {
+    var testA = document.createElement('a');
+    if (typeof testA.download === 'undefined') {
+      return;
+    }
+    var ext = format === 'jpg' ? 'jpg' : 'png';
+    var filename = 'formula-' + (new Date().getTime()) + '.' + ext;
+    try {
+      var a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 200);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ============================================================
+   *  Mixed rendering (unchanged)
+   * ============================================================ */
+  function latexToHtml(latex, display) {
+    try {
+      var parser = new LatexParser(latex);
+      var ast = parser.parse();
+      var inner = renderNode(ast);
+      if (display) {
+        return '<div class="formula-block" data-latex="' + escapeXml(latex) + '">' +
+                 '<div class="m-display m-math">' + inner + '</div>' +
+                 '<div class="formula-actions">' +
+                   '<button type="button" class="formula-save-btn" data-format="png" title="Save as PNG">PNG</button>' +
+                   '<button type="button" class="formula-save-btn" data-format="jpg" title="Save as JPG">JPG</button>' +
+                 '</div>' +
+               '</div>';
+      }
+      return '<span class="m-math m-inline">' + inner + '</span>';
+    } catch (err) {
+      console.error('Parse error:', err, latex);
+      return '<span style="color:#b91c1c;background:#fef2f2;padding:2px 6px;border-radius:4px;font-size:0.9em;">[Parse error: ' +
+             escapeXml(err.message) + ']</span>';
+    }
+  }
+
+  function renderInline(text) {
+    var html = '';
+    var i = 0;
+    while (i < text.length) {
+      if (text[i] === '$' && text[i + 1] === '$') {
+        var end0 = text.indexOf('$$', i + 2);
+        if (end0 === -1) { html += escapeXml(text.slice(i)); break; }
+        html += latexToHtml(text.slice(i + 2, end0), true);
+        i = end0 + 2;
+      } else if (text[i] === '$') {
+        var end = text.indexOf('$', i + 1);
+        if (end === -1) { html += escapeXml(text.slice(i)); break; }
+        html += latexToHtml(text.slice(i + 1, end), false);
+        i = end + 1;
+      } else {
+        var j = text.indexOf('$', i);
+        if (j === -1) j = text.length;
+        html += escapeXml(text.slice(i, j));
+        i = j;
+      }
+    }
+    return html;
+  }
+
+  function renderMixed(text) {
+    var lines = text.split('\n');
+    var html = '';
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i];
+      var trimmed = line.replace(/^\s+/, '');
+      if (trimmed.indexOf('$$') === 0) {
+        var rest = trimmed.slice(2);
+        var endIdx = rest.indexOf('$$');
+        var content;
+        if (endIdx !== -1) {
+          content = rest.slice(0, endIdx);
+          i++;
+        } else {
+          content = rest;
+          i++;
+          while (i < lines.length && lines[i].indexOf('$$') === -1) {
+            content += '\n' + lines[i];
+            i++;
+          }
+          if (i < lines.length) {
+            var lastLine = lines[i];
+            var ei = lastLine.indexOf('$$');
+            content += '\n' + lastLine.slice(0, ei);
+            i++;
+          }
+        }
+        html += latexToHtml(content, true);
+        continue;
+      }
+      if (/^### /.test(line)) {
+        html += '<h4 class="md-h4">' + renderInline(line.replace(/^### /, '')) + '</h4>';
+        i++; continue;
+      }
+      if (/^## /.test(line)) {
+        html += '<h3 class="md-h3">' + renderInline(line.replace(/^## /, '')) + '</h3>';
+        i++; continue;
+      }
+      if (/^# /.test(line)) {
+        html += '<h2 class="md-h2">' + renderInline(line.replace(/^# /, '')) + '</h2>';
+        i++; continue;
+      }
+      if (/^\s*---\s*$/.test(line)) {
+        html += '<hr class="md-hr">';
+        i++; continue;
+      }
+      if (line.trim() === '') {
+        html += '<div style="height:0.5em;"></div>';
+        i++; continue;
+      }
+      html += '<div class="md-p">' + renderInline(line) + '</div>';
+      i++;
+    }
+    return html;
+  }
+
+  /* ============================================================
+   *  Bind onclick handlers
+   * ============================================================ */
+  function bindSaveButtons() {
+    var blocks = previewEl.getElementsByClassName('formula-block');
+    for (var i = 0; i < blocks.length; i++) {
+      (function (block) {
+        var latex = block.getAttribute('data-latex') || '';
+        var btns = block.getElementsByClassName('formula-save-btn');
+        for (var j = 0; j < btns.length; j++) {
+          (function (btn) {
+            var fmt = btn.getAttribute('data-format') || 'png';
+            btn.onclick = function () {
+              exportFormula(latex, fmt, block);
+              return false;
+            };
+          })(btns[j]);
+        }
+      })(blocks[i]);
+    }
+  }
+
+  /* ============================================================
+   *  Unescape & Simple → LaTeX
+   * ============================================================ */
+  function unescapeTex(s) {
+    return String(s)
+      .replace(/\\\\/g, '\u0000')
+      .replace(/\u0000(?=[A-Za-z])/g, '\\')
+      .replace(/\u0000/g, '\\\\')
+      .replace(/\\n(?![A-Za-z])/g, '\n')
+      .replace(/\\t(?![A-Za-z])/g, '\t')
+      .replace(/\\r(?![A-Za-z])/g, '')
+      .replace(/\\"/g, '"')
+      .replace(/\\'/g, "'");
+  }
+
+  var GREEK = ['varepsilon','vartheta','upsilon','epsilon','lambda','varphi','theta',
+    'alpha','gamma','delta','sigma','omega','kappa','Gamma','Delta',
+    'Theta','Lambda','Sigma','Upsilon','Omega','beta','zeta','eta','iota',
+    'mu','nu','xi','pi','rho','tau','phi','chi','psi'];
+
+  function simpleToLatex(input) {
+    var s = String(input);
+    s = s.replace(/[×·]/g, '*').replace(/÷/g, '/')
+         .replace(/≤/g, '<=').replace(/≥/g, '>=')
+         .replace(/≠/g, '!=').replace(/→/g, '->').replace(/∞/g, '\\infty ');
+    s = s.replace(/<->/g, '\\leftrightarrow ')
+         .replace(/<=/g, '\\le ').replace(/>=/g, '\\ge ')
+         .replace(/!=/g, '\\ne ').replace(/->/g, '\\to ')
+         .replace(/=>/g, '\\Rightarrow ');
+    for (var k = 0; k < 20; k++) {
+      var before = s;
+      s = s.replace(/\bsqrt\s*\(([^()]*)\)/g, '\\sqrt{$1}');
+      s = s.replace(/\(([^()]*)\)\s*\/\s*\(([^()]*)\)/g, '\\frac{$1}{$2}');
+      s = s.replace(/([^\\A-Za-z0-9_{}]|^)([A-Za-z0-9]+)\s*\/\s*\(([^()]*)\)/g, '$1\\frac{$2}{$3}');
+      s = s.replace(/\(([^()]*)\)\s*\/\s*([A-Za-z0-9]+)/g, '\\frac{$1}{$2}');
+      s = s.replace(/([^\\A-Za-z0-9_{}]|^)([A-Za-z0-9]+)\s*\/\s*([A-Za-z0-9]+)/g, '$1\\frac{$2}{$3}');
+      s = s.replace(/\^\(([^()]*)\)/g, '^{$1}');
+      s = s.replace(/_\(([^()]*)\)/g, '_{$1}');
+      if (s === before) break;
+    }
+    for (var g = 0; g < GREEK.length; g++) {
+      s = s.replace(new RegExp('(^|[^\\\\A-Za-z])' + GREEK[g] + '(?![A-Za-z])', 'g'), '$1\\' + GREEK[g]);
+    }
+    s = s.replace(/\*/g, '\\cdot ').replace(/[ \t]+/g, ' ').trim();
+    return s;
+  }
+
+  /* ============================================================
+   *  SAMPLE
+   * ============================================================ */
+  var SAMPLE = [
+    '# Distance to the axis $v$',
+    '',
+    '$$u=\\frac{l(x-x_0)+m(y-y_0)+n(z-z_0)}{\\sqrt{l^2+m^2+n^2}}.$$',
+    '',
+    '## 2. Distance to the axis $v$',
+    '',
+    '$$v^2=\\|\\overrightarrow{M_0M}\\|^2-u^2,$$',
+    '',
+    'that is',
+    '',
+    '$$v^2=(x-x_0)^2+(y-y_0)^2+(z-z_0)^2- \\left(\\frac{l(x-x_0)+m(y-y_0)+n(z-z_0)}{\\sqrt{l^2+m^2+n^2}}\\right)^2.$$',
+    '',
+    'Equivalently, using the cross product:',
+    '',
+    '$$v=\\frac{|\\overrightarrow{M_0M}\\times\\mathbf{s}|}{s} =\\frac{\\sqrt{\\begin{aligned}[t] &[m(z-z_0)-n(y-y_0)]^2\\\\ +&[n(x-x_0)-l(z-z_0)]^2\\\\ +&[l(y-y_0)-m(x-x_0)]^2 \\end{aligned}}}{\\sqrt{l^2+m^2+n^2}}.$$',
+    '',
+    '---',
+    '',
+    '# General form of a surface of revolution',
+    '',
+    '$$\\boxed{ f\\!\\left( \\frac{l(x-x_0)+m(y-y_0)+n(z-z_0)}{\\sqrt{l^2+m^2+n^2}},\\; \\sqrt{(x-x_0)^2+(y-y_0)^2+(z-z_0)^2- \\left(\\frac{l(x-x_0)+m(y-y_0)+n(z-z_0)}{\\sqrt{l^2+m^2+n^2}}\\right)^2} \\right)=0 }\\qquad (v\\ge 0).$$',
+    '',
+    '---',
+    '',
+    '# 3. Classic formulas',
+    '',
+    '## Quadratic formula',
+    '',
+    '$$x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$$',
+    '',
+    '## Binomial theorem',
+    '',
+    '$$(a+b)^n=\\sum_{k=0}^{n}\\binom{n}{k}a^{n-k}b^k$$',
+    '',
+    '## Taylor series',
+    '',
+    '$$e^x = \\sum_{n=0}^{\\infty}\\frac{x^n}{n!} = 1 + x + \\frac{x^2}{2!} + \\frac{x^3}{3!} + \\cdots$$',
+    '',
+    "## Euler's identity",
+    '',
+    '$$e^{i\\pi}+1=0$$',
+    '',
+    '## Definite integral',
+    '',
+    '$$\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}$$',
+    '',
+    '## Limit',
+    '',
+    '$$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$$',
+    '',
+    '## Matrix (test: 3 rows must all show)',
+    '',
+    '$$A=\\begin{pmatrix}a_{11} & a_{12} & a_{13}\\\\ a_{21} & a_{22} & a_{23}\\\\ a_{31} & a_{32} & a_{33}\\end{pmatrix}$$',
+    '',
+    '## Determinant',
+    '',
+    '$$\\det(A)=\\begin{vmatrix}a & b\\\\ c & d\\end{vmatrix}=ad-bc$$',
+    '',
+    '## Piecewise function',
+    '',
+    '$$f(x)=\\begin{cases}x^2, & x\\ge 0\\\\ -x, & x<0\\end{cases}$$',
+    '',
+    '## Vector operations',
+    '',
+    '$$\\vec{a}\\cdot\\vec{b} = a_1b_1+a_2b_2+a_3b_3$$',
+    '',
+    '## Greek letters',
+    '',
+    '$$\\alpha,\\beta,\\gamma,\\delta,\\epsilon,\\zeta,\\eta,\\theta,\\iota,\\kappa,\\lambda,\\mu,\\nu,\\xi,\\pi,\\rho,\\sigma,\\tau,\\phi,\\chi,\\psi,\\omega$$',
+    '',
+    '## Trigonometric identities',
+    '',
+    '$$\\sin^2\\theta+\\cos^2\\theta=1$$',
+    '',
+    '$$\\sin(\\alpha+\\beta)=\\sin\\alpha\\cos\\beta+\\cos\\alpha\\sin\\beta$$',
+    '',
+    '## Sum of natural numbers',
+    '',
+    '$$\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}$$',
+    '',
+    '## Boxed identity',
+    '',
+    '$$\\boxed{a^2 = b^2 + c^2 - 2bc\\cos A}$$'
+  ].join('\n');
+
+  /* ============================================================
+   *  Render pipeline
+   * ============================================================ */
+  function render() {
+    var text = srcEl.value;
+    if (optUnesc.checked) text = unescapeTex(text);
+    var hasDelim = /\$|\\\(|\\\[/.test(text);
+    if (optWrap.checked && !hasDelim && text.trim()) text = '$$' + text + '$$';
+    previewEl.innerHTML = renderMixed(text);
+    bindSaveButtons();
+  }
+
+  /* ============================================================
+   *  UI
+   * ============================================================ */
+  var debounceTimer = null;
+  srcEl.addEventListener('input', function () {
+    if (!optAuto.checked) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(render, 300);
+  });
+
+  $('btnRender').onclick = render;
+  $('btnUnescape').onclick = function () { srcEl.value = unescapeTex(srcEl.value); render(); };
+  $('btnSimple').onclick = function () { srcEl.value = simpleToLatex(srcEl.value); render(); };
+  $('btnSample').onclick = function () { srcEl.value = SAMPLE; render(); };
+  $('btnClear').onclick = function () { srcEl.value = ''; previewEl.innerHTML = ''; srcEl.focus(); };
+
+  $('btnCanvasTest').onclick = function () {
+    try {
+      var canvas = renderFormulaToCanvas('x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}', 32);
+      var w = window.open('', '_blank');
+      if (w) {
+        w.document.write('<html><head><title>Canvas Test</title></head><body style="padding:20px;background:#f1f5f9;">');
+        w.document.write('<h2>Canvas rendering test</h2>');
+        w.document.write('<img src="' + canvas.toDataURL('image/png') + '" style="border:1px solid #ccc;padding:10px;background:#fff;">');
+        w.document.write('<p>Canvas size: ' + canvas.width + ' x ' + canvas.height + '</p>');
+        w.document.write('</body></html>');
+        w.document.close();
+      }
+    } catch (e) {
+      alert('Canvas test failed: ' + e.message);
+    }
+  };
+
+  srcEl.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); render(); }
+  });
+
+  srcEl.value = SAMPLE;
+  render();
+})();
+</script>
+</body>
+</html>
