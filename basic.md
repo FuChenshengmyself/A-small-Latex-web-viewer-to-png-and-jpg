@@ -139,20 +139,6 @@ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 **Important:** use **relative paths** (`formulas/xx.png`), not base64 data URLs — GitHub rejects `data:` images.
 
 ---
-
-## Step 8 — Publish to GitHub (optional)
-
-```bash
-cd your-project
-git init
-git add simplelatex.html README.md steps.md formulas/
-git commit -m "Add LaTeX Formula Viewer with sample formulas"
-git remote add origin <your-repo-url>
-git push -u origin main
-```
-
-Open the repo on GitHub → the `README.md` renders with every formula image visible.
-
 ---
 
 ## Quick reference
