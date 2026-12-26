@@ -312,7 +312,7 @@ f(x)=\begin{cases}
 ```
 .
 ├── README.md                 ← this file
-├── simplelatex.html          ← the tool (open in any browser)
+├── asmalllatexviewer.html          ← the tool (open in any browser)
 └── formulas/                 ← exported formula images
     ├── 01-u-formula.png
     ├── 02-v-squared.png
