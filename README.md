@@ -8,7 +8,7 @@ as **PNG** or **JPG** directly in the browser.
 
 ## Quick start
 
-1. Open `simplelatex.html` in any modern browser (Chrome 60+, Firefox 20+, Safari 6+).
+1. Open `asmalllatexviewer.html` in any modern browser (Chrome 60+, Firefox 20+, Safari 6+).
 2. Paste your LaTeX text (with `$...$` inline and `$$...$$` display delimiters).
 3. Click **Render** (or just start typing — auto-render is on by default).
 4. Hover any `$$...$$` block → click **PNG** / **JPG** → the image appears below the formula.
@@ -326,7 +326,7 @@ f(x)=\begin{cases}
 
 After editing the HTML (e.g. adding new sample formulas), re-export the images:
 
-1. Open `simplelatex.html` in Chrome / Edge / Firefox.
+1. Open `asmalllatexviewer.html` in Chrome / Edge / Firefox.
 2. Click **Load Sample**.
 3. For each `$$...$$` block:
    - Click **PNG** (top-right button).
