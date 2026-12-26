@@ -6,7 +6,7 @@ A short, practical guide. Follow the steps in order.
 
 ## Step 1 — Open the tool
 
-Double-click `simplelatex.html`, or drag it into any browser window.
+Double-click `asmalllatexviewer.html`, or drag it into any browser window.
 
 **Recommended browsers**
 
@@ -65,8 +65,8 @@ If the preview is empty, press **Render** manually.
 1. Find the `$$...$$` formula you want to export.
 2. Click **PNG** (or **JPG**) in the top-right corner of its block.
 3. **An image preview appears directly below the formula.**
-   - You'll see a caption like `✓ PNG ready (400×120px)`.
-   - Two buttons appear: **↓ Download PNG** and **✕ Close**.
+   - You'll see a caption like `? PNG ready (400×120px)`.
+   - Two buttons appear: **↓ Download PNG** and **? Close**.
 
 ---
 
@@ -95,13 +95,14 @@ This method bypasses every browser restriction and always works — even in priv
 
 ## Step 6 — Organize your images
 
-Recommended layout:
+Basic layout:
 
 ```
-your-project/
-├── simplelatex.html          ← the tool
-├── README.md                 ← your documentation
-├── steps.md                  ← this file
+A-small-Latex-web-viewer-to-png-and-jpg-main/
+├── asmalllatexviewer.html         ← the tool
+├── README.md                 ← general documentation
+├── basic.md                  ← this file
+├── function.md                  ← basic procedure
 └── formulas/                 ← exported images
     ├── 01-u-formula.png
     ├── 02-v-squared.png
@@ -215,7 +216,7 @@ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 
 ## File checklist before publishing
 
-- [ ] `simplelatex.html` works when opened by double-click
+- [ ] `asmalllatexviewer.html` works when opened by double-click
 - [ ] Every formula in `README.md` has a matching file under `formulas/`
 - [ ] Image filenames use lowercase and hyphens (`01-quadratic.png`, not `Formula 1.PNG`)
 - [ ] `README.md` uses relative paths (`formulas/xx.png`)
@@ -226,7 +227,7 @@ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 
 ## Where to go next
 
-- **Add more formulas** → edit `SAMPLE` in `simplelatex.html` (the `var SAMPLE = [...]` array), then reload.
+- **Add more formulas** → edit `SAMPLE` in `asmalllatexviewer.html` (the `var SAMPLE = [...]` array), then reload.
 - **Change colors / fonts** → edit the `<style>` block at the top of the HTML.
 - **Increase image resolution** → find `var scale = 2;` in `renderFormulaToCanvas` and change to `3` or `4`.
 - **Batch export** → not built in; use **Load Sample** + click each PNG button once.
