@@ -1200,5 +1200,5 @@ overlay.
 
 ---
 
-That is the full reference. For usage, see `steps.md`. For the formula
+That is the full reference. For usage, see `basic.md`. For the formula
 gallery, see `README.md`.
